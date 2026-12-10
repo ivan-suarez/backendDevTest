@@ -1,5 +1,7 @@
 package com.example.similarproducts;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
@@ -29,16 +31,43 @@ class SimilarProductControllerTest {
             {"id":"2","name":"Dress","price":19.99,"availability":true}
             """;
 
+    private MockRestServiceServer upstream;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder();
+        upstream = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        ProductApiClient client = new ProductApiClient(builder, BASE_URL);
+        mvc = MockMvcBuilders.standaloneSetup(
+                new SimilarProductController(new SimilarProductService(client))).build();
+    }
+
+    @Test
+    void returnsEmptyListWhenThereAreNoSimilarIds() throws Exception {
+        upstream.expect(requestTo(BASE_URL + "/product/1/similarids"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        mvc.perform(get("/product/1/similar"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]", JsonCompareMode.STRICT));
+        upstream.verify();
+    }
+
+    @Test
+    void returnsBadGatewayWhenSimilarIdsLookupReturnsInternalServerError() throws Exception {
+        upstream.expect(requestTo(BASE_URL + "/product/1/similarids"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        mvc.perform(get("/product/1/similar"))
+                .andExpect(status().isBadGateway());
+        upstream.verify();
+    }
+
     @ParameterizedTest
     @CsvSource({"4, 5, NOT_FOUND", "5, 6, INTERNAL_SERVER_ERROR"})
     void returnsSuccessfulDetailsInOrderWhenOneDetailFails(
             String productId, String failingDetailId, HttpStatus upstreamStatus) throws Exception {
-        RestClient.Builder builder = RestClient.builder();
-        MockRestServiceServer upstream = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
-        ProductApiClient client = new ProductApiClient(builder, BASE_URL);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(
-                new SimilarProductController(new SimilarProductService(client))).build();
-
         upstream.expect(requestTo(BASE_URL + "/product/" + productId + "/similarids"))
                 .andRespond(withSuccess("[1,2," + failingDetailId + "]", MediaType.APPLICATION_JSON));
         upstream.expect(requestTo(BASE_URL + "/product/1"))

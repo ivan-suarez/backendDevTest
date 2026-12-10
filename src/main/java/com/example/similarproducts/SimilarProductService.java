@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SimilarProductService {
@@ -18,7 +20,7 @@ public class SimilarProductService {
     }
 
     public List<ProductDetail> getSimilarProducts(String productId) {
-        var similarIds = new LinkedHashSet<>(productApiClient.getSimilarIds(productId));
+        var similarIds = new LinkedHashSet<>(getSimilarIds(productId));
         List<ProductDetail> details = new ArrayList<>();
 
         for (String id : similarIds) {
@@ -30,5 +32,14 @@ public class SimilarProductService {
         }
 
         return details;
+    }
+
+    private List<String> getSimilarIds(String productId) {
+        try {
+            return productApiClient.getSimilarIds(productId);
+        } catch (HttpServerErrorException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not retrieve similar product IDs", exception);
+        }
     }
 }
