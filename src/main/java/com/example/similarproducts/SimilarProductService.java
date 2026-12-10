@@ -37,6 +37,8 @@ public class SimilarProductService {
     private List<String> getSimilarIds(String productId) {
         try {
             return productApiClient.getSimilarIds(productId);
+        } catch (HttpClientErrorException.NotFound exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found", exception);
         } catch (HttpServerErrorException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Could not retrieve similar product IDs", exception);

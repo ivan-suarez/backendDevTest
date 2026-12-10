@@ -64,6 +64,16 @@ class SimilarProductControllerTest {
         upstream.verify();
     }
 
+    @Test
+    void returnsNotFoundWhenSimilarIdsLookupReturnsNotFound() throws Exception {
+        upstream.expect(requestTo(BASE_URL + "/product/999/similarids"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        mvc.perform(get("/product/999/similar"))
+                .andExpect(status().isNotFound());
+        upstream.verify();
+    }
+
     @ParameterizedTest
     @CsvSource({"4, 5, NOT_FOUND", "5, 6, INTERNAL_SERVER_ERROR"})
     void returnsSuccessfulDetailsInOrderWhenOneDetailFails(
