@@ -31,6 +31,11 @@ public class SimilarProductService {
             }
         }
 
+        if (!similarIds.isEmpty() && details.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not retrieve any similar product details");
+        }
+
         return details;
     }
 

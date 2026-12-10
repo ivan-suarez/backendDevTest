@@ -74,6 +74,20 @@ class SimilarProductControllerTest {
         upstream.verify();
     }
 
+    @Test
+    void returnsBadGatewayWhenAllSimilarProductDetailsFail() throws Exception {
+        upstream.expect(requestTo(BASE_URL + "/product/1/similarids"))
+                .andRespond(withSuccess("[2,3]", MediaType.APPLICATION_JSON));
+        upstream.expect(requestTo(BASE_URL + "/product/2"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        upstream.expect(requestTo(BASE_URL + "/product/3"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        mvc.perform(get("/product/1/similar"))
+                .andExpect(status().isBadGateway());
+        upstream.verify();
+    }
+
     @ParameterizedTest
     @CsvSource({"4, 5, NOT_FOUND", "5, 6, INTERNAL_SERVER_ERROR"})
     void returnsSuccessfulDetailsInOrderWhenOneDetailFails(
